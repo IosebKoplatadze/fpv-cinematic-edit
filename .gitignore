@@ -1,0 +1,10 @@
+# Media & working artifacts — never commit footage or renders
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.png
+*.jpg
+*.fpvstats
+*.trf
+.DS_Store

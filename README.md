@@ -66,8 +66,9 @@ bash $S grade seg.mp4 preview.mp4 --stats clip.fpvstats --cine 1.78 --cine-mode 
 | Flag / env | Effect |
 |---|---|
 | `--lut look.cube` | apply a creative LUT (before auto-correct) |
-| `--cine 1.78` (or 2.39) | target aspect ratio; omit for full frame |
-| `--cine-mode crop` | cut to widescreen (no black bars); `bars` = letterbox (default) |
+| `--cine 1.78` (or 2.39) | target aspect ratio; `>1` landscape, `<1` portrait (e.g. `0.5625` = 9:16) |
+| `--cine-mode crop` | cut to the AR (no bars): landscape trims top/bottom, portrait trims sides; `bars` = letterbox (default) |
+| `--scale 1080x1920` | resize to an exact delivery size (applied last) — e.g. vertical Reels |
 | `--vignette PI/6` | lighter vignette (smaller divisor = stronger) |
 | `--sat 1.40` | more (or less) colorful |
 | `--warm` | warmer midtones — fixes pale/white skin |
@@ -84,6 +85,19 @@ FPVEDIT_CODEC=hevc FPVEDIT_VBITRATE=40M \
 bash scripts/fpv-edit.sh grade stab.mp4 final.mp4 \
   --stats clip.fpvstats --sat 1.40 --warm --recover \
   --cine 1.78 --cine-mode crop --vignette PI/6
+```
+
+### Example: vertical 9:16 for Reels / Shorts (a 15s cut)
+
+```bash
+# trim the segment from the STABILIZED clip (e.g. 1:30-1:45), then grade vertical
+ffmpeg -ss 90 -t 15 -i stab.mp4 -c:v libx264 -crf 14 -preset veryfast -an seg.mp4
+bash scripts/fpv-edit.sh analyze seg.mp4 seg.fpvstats
+
+FPVEDIT_CODEC=hevc FPVEDIT_VBITRATE=20M \
+bash scripts/fpv-edit.sh grade seg.mp4 reel.mp4 \
+  --stats seg.fpvstats --sat 1.40 --warm --recover \
+  --cine 0.5625 --cine-mode crop --scale 1080x1920 --vignette PI/6
 ```
 
 ## Self-check

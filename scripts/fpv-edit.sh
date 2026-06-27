@@ -151,14 +151,15 @@ stabilize() {
 grade() {
   need ffmpeg
   local in="" out="" stats="" lut="" cine="none" cinemode="bars" preview=0 vig="PI/5"
-  local satoverride="" warm=0 recover=0
-  in="${1:?usage: grade IN OUT [--stats F] [--lut F.cube] [--cine 2.39|none] [--cine-mode bars|crop] [--vignette PI/6] [--sat M] [--warm] [--recover] [--preview]}"; shift
+  local satoverride="" warm=0 recover=0 scaleto=""
+  in="${1:?usage: grade IN OUT [--stats F] [--lut F.cube] [--cine 2.39|0.5625|none] [--cine-mode bars|crop] [--scale WxH] [--vignette PI/6] [--sat M] [--warm] [--recover] [--preview]}"; shift
   out="${1:?need OUT}"; shift
   while [ $# -gt 0 ]; do case "$1" in
     --stats)     stats="$2"; shift 2;;
     --lut)       lut="$2";   shift 2;;
-    --cine)      cine="$2";  shift 2;;
+    --cine)      cine="$2";  shift 2;;  # target aspect ratio: >1 landscape (2.39,1.78), <1 portrait (0.5625=9:16)
     --cine-mode) cinemode="$2"; shift 2;;  # bars = letterbox (keep frame); crop = cut to AR (no bars)
+    --scale)     scaleto="$2"; shift 2;;  # final output size, e.g. 1080x1920 for Reels
     --vignette)  vig="$2";   shift 2;;   # smaller angle = stronger; PI/6 lighter than PI/5
     --sat)       satoverride="$2"; shift 2;;  # override saturation multiplier (more/less colorful)
     --warm)      warm=1;    shift;;      # warmer midtones — fixes pale/white skin tones
@@ -194,9 +195,9 @@ grade() {
   fc+="vignette=${vig}"
   if [ "$cine" != "none" ]; then
     if [ "$cinemode" = "crop" ]; then
-      # Cut to AR: remove top/bottom pixels so the FRAME itself is widescreen — no black bars baked in.
-      # Output height = iw/AR (even-rounded), centered. 4:3 -> 16:9 loses some top/bottom image.
-      fc+=",crop=iw:'round(iw/${cine}/2)*2':0:'(ih-iw/${cine})/2'"
+      # Cut to AR, no bars. Landscape (AR>=1): trim top/bottom. Portrait (AR<1, e.g. 0.5625=9:16 Reels):
+      # trim the sides. Centered. ow/oh refer to the computed output size.
+      fc+=",crop=w='if(gte(${cine}\,1)\,iw\,round(ih*${cine}/2)*2)':h='if(gte(${cine}\,1)\,round(iw/${cine}/2)*2\,ih)':x='(iw-ow)/2':y='(ih-oh)/2'"
     else
       # Letterbox: paint black bars top+bottom, keep frame size. bar = (ih - iw/AR)/2.
       local bh="(ih-iw/${cine})/2"
@@ -204,6 +205,8 @@ grade() {
       fc+=",drawbox=x=0:y='ih-${bh}':w=iw:h='${bh}':color=black:t=fill"
     fi
   fi
+  # Final resize to an exact delivery size (e.g. 1080x1920 for Reels). Applied last.
+  [ -n "$scaleto" ] && fc+=",scale=${scaleto/x/:}:flags=lanczos"
 
   if [ "$preview" -eq 1 ]; then
     echo "fpv-edit: PREVIEW (first 10s, 720p) -> $out" >&2

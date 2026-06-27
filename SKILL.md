@@ -35,6 +35,11 @@ All work is `scripts/fpv-edit.sh` (ffmpeg). Precondition: `ffmpeg` + `ffprobe` o
 | Specific look | `--lut /path/look.cube` (applied before auto-correct) |
 | Cinematic **bars** (keep frame, black bars) | `--cine 2.39` (default `--cine-mode bars`) |
 | Cinematic **crop** (widescreen frame, no bars) | `--cine 1.78 --cine-mode crop` — cuts top/bottom pixels |
+| **Vertical / Reels** (9:16) | `--cine 0.5625 --cine-mode crop --scale 1080x1920` — crops the sides, exports phone-vertical |
+| Exact output size | `--scale 1080x1920` (applied last; any WxH) |
+| More / less colorful | `--sat 1.40` (or lower) |
+| Warmer skin tones | `--warm` |
+| Recover bright/white sky | `--recover` |
 | Lighter vignette | `--vignette PI/6` (smaller divisor = stronger) |
 | **Smaller file, same quality** | `FPVEDIT_CODEC=hevc FPVEDIT_VBITRATE=40M` — H.265 ≈ half the size at 4K |
 | Faster render | hardware encode is automatic on macOS; `FPVEDIT_HWENC=0` to force libx264 |
